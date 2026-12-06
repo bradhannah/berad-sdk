@@ -73,6 +73,22 @@ func availabilityPriority(state audio.RecordingState) int {
 	return 0
 }
 
+// clipsInTurn reports how many clips the selected moment plays in turn, or zero
+// when it has a single sound or its clips cannot be opened as a list.
+func (m *model) clipsInTurn() int {
+	if !m.browsingCues() || m.cuePreviewCategory(m.selectedID()) != previewSFX {
+		return 0
+	}
+	if count := len(m.doc.Cue(m.selectedID()).Recordings()); count > 1 {
+		return count
+	}
+
+	return 0
+}
+
+// editingClips is true while the list shows one moment's clips.
+func (m *model) editingClips() bool { return m.variantCue != "" && !m.assigning }
+
 func (m *model) previewNextClip() tea.Cmd {
 	if !m.browsingCues() || len(m.doc.Cue(m.selectedID()).Recordings()) < 2 {
 		m.play()
@@ -140,7 +156,7 @@ func (m *model) variantKey(key string) tea.Cmd {
 		return m.editVariants(-1, false)
 	case "ctrl+down":
 		return m.editVariants(1, false)
-	case "+", "-", keyFilter, keyTab, "1", "2":
+	case keyFilter, keyTab, "1", "2":
 		return nil
 	}
 

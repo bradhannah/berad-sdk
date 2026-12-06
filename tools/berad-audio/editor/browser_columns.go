@@ -19,6 +19,7 @@ const (
 	narrowListWidth      = 30
 	mediumListWidth      = 48
 	levelColumnWidth     = 10
+	partColumnWidth      = 19
 	volumeColumnWidth    = 5
 	kindColumnWidth      = 8
 	playsShare           = 2
@@ -33,6 +34,7 @@ const (
 	listName listField = iota
 	listPlays
 	listLevel
+	listPart
 	listSound
 	listVolume
 	listKind
@@ -51,8 +53,16 @@ func (m *model) listColumns(width int) []listColumn {
 	if m.browsingCues() {
 		return momentColumns(usable)
 	}
+	columns := recordingColumns(usable)
+	if m.editingClips() && len(columns) > columnSplit {
+		// Every clip here plays in the same moment; the part of the file it
+		// takes is what tells the clips apart.
+		spare := columns[1].width - partColumnWidth
+		columns[0].width += spare
+		columns[1] = listColumn{field: listPart, title: "Part of file", width: partColumnWidth, right: false}
+	}
 
-	return recordingColumns(usable)
+	return columns
 }
 
 func recordingColumns(usable int) []listColumn {
@@ -144,6 +154,8 @@ func (m *model) listCell(identity string, field listField) string {
 		return m.playsIn(identity)
 	case listLevel:
 		return levelCell(m.doc.Recording(identity))
+	case listPart:
+		return partCell(m.doc.Recording(identity))
 	case listSound:
 		return soundCell(m.doc.Cue(identity))
 	case listVolume:
@@ -183,6 +195,18 @@ func (m *model) playsIn(recordingID string) string {
 	}
 
 	return fmt.Sprintf("%d moments", len(usages))
+}
+
+func partCell(recording audio.Recording) string {
+	window := recording.PlaybackWindow
+	switch {
+	case recording.File == nil:
+		return ""
+	case window == nil:
+		return "whole file"
+	}
+
+	return clock(window.StartMs, true) + "–" + clock(window.EndMs, true)
 }
 
 func levelCell(recording audio.Recording) string {

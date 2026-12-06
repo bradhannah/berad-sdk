@@ -214,7 +214,7 @@ func (m *model) browserTitle() string {
 		return m.colors.title.Render(name) + "  " + m.colors.dim.Render(m.routingFilterTitle())
 	case m.picker != nil:
 		return m.colors.title.Render("FILES")
-	case m.variantCue != "" && !m.assigning:
+	case m.editingClips():
 		return m.colors.title.Render("CLIPS IN TURN") + "  " + safe(m.doc.Cue(m.variantCue).Name)
 	case m.assigning:
 		name = strings.ToUpper(workspaceName(workspaceRecordings))

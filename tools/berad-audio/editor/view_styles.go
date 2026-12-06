@@ -190,9 +190,9 @@ func (m *model) selectionFooter() []string {
 			{keyCancelName, hintCancel}, {"/", "Search"}, {"Ctrl+f", "Filter"}, {"x", hintStopAll}})
 	}
 	if m.variantCue != "" && m.focus == focusBrowser {
-		return m.hintRows([]keyHint{{"↑↓", "Clip"}, {"Enter", "Preview"}, {"a", "Append"}, {"Delete", "Remove"},
-			{"Ctrl+↑↓", "Reorder"}, {"Ctrl+p/n", "Prev/next page"}, {"Shift+d", "Duplicate"},
-			{"Ctrl+s", "Save"}, {keyCancelName, "Back"}})
+		return m.hintRows([]keyHint{{keyEnterName, hintPlay}, {hintGainKeys, "level"}, {"i o", "trim"},
+			{"a", "add"}, {"Delete", "remove"}, {"Ctrl+↑↓", "reorder"}, {keyCancelName, "back"},
+			{"?", hintAllKeys}, {"Ctrl+S", "save"}})
 	}
 
 	return m.browseFooter()
@@ -211,13 +211,16 @@ func (m *model) browseFooter() []string {
 			{keyCancelName, "Browse"}, {"v", "Preview volumes"}, {"x", hintStopAll}, {"Ctrl+s", "Save"}, {"q", "Quit"}})
 	case focusBrowser:
 	}
-	level, file := "level", "file"
+	level, sound := "level", keyHint{"f", "file"}
 	if m.browsingCues() {
-		level, file = "volume", "sound"
+		level, sound = "volume", keyHint{"f", "sound"}
+	}
+	if m.clipsInTurn() != 0 {
+		sound = keyHint{"V", "clips"}
 	}
 
 	return m.hintRows([]keyHint{{keyEnterName, hintPlay}, {"Space", "pause"}, {"x", "stop"}, {hintGainKeys, level},
-		{"i o", "trim"}, {"f", file}, {"/", "find"}, {"?", hintAllKeys}, {"Ctrl+S", "save"}, {"q", "quit"}})
+		{"i o", "trim"}, sound, {"/", "find"}, {"?", hintAllKeys}, {"Ctrl+S", "save"}, {"q", "quit"}})
 }
 
 func (m *model) fieldLabel() string {

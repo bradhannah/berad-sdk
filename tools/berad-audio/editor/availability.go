@@ -266,7 +266,7 @@ func (m *model) workspaceIDs() []string {
 	if m.routingWorkspace() {
 		return m.routingIDs()
 	}
-	if m.variantCue != "" && !m.assigning {
+	if m.editingClips() {
 		return m.doc.Cue(m.variantCue).Recordings()
 	}
 	if m.browsingCues() {
