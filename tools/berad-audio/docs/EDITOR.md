@@ -73,6 +73,9 @@ review prompt, not invalid playback. Narrow panes drop trailing columns, never t
 Details answers, in order: where the sound plays in the game, its volume or level,
 its length, its file and license, and its note, with the key that changes each at
 the right edge. Shift+i switches to every measurement and filing detail and back.
+A moment that plays several clips in turn lists them under Sound and marks the one
+shown; its level, length, file and note blocks are headed `CLIP N`, because the
+moment's volume covers every clip while those blocks describe one.
 
 Use `f` to choose/import a source or assign a recording. File picker Enter opens a
 folder/accepts a file, Backspace goes up, `/` enters a path, `p` previews. It reopens
@@ -99,7 +102,7 @@ audio, changes only the license and is undoable; blank is rejected, literal
 | i/o; [/]; s/e | Mark bounds; select marker; type a start/end time |
 | Left/Right; Shift+Left/Right; z | Seek/nudge 10/100 ms; zoom |
 | t; r | Trim silence; back to the whole file (Apply remains separate) |
-| n; Shift+d; Shift+v | Empty recording; duplicate clip; ordered SFX variants |
+| n; Shift+d; Shift+v | Empty recording; duplicate clip; a moment's clips in turn |
 | Shift+N/K/H/C | Note / custom search terms / typical trigger / classification |
 | Shift+A; Shift+T | AUTO calibration approval; AUTO/unset target override |
 | u; Ctrl+R; Ctrl+S | Undo; Redo; validate/save applied document |
@@ -154,8 +157,11 @@ Duplicate IDs use the next unused numeric suffix with zero padding. The new clip
 shares bytes/provenance/calibration, gets a fresh note and independent window. If
 possible its initial window begins after the selected clip. Optional append to one
 unambiguous SFX cue is unchecked initially and atomic with creation. Variant lists
+(Shift+v on an SFX moment; the footer offers it when the moment has several clips)
 use arrows/Enter to select/preview, `a` to append, Delete to remove, Ctrl+Up/Down to
-reorder. At least one clip remains; one member becomes a single assignment.
+reorder. Each row is a recording and shows the part of its file it plays: `+`/`-`/`g`
+change that clip's level and the trim keys its window, never the moment's volume.
+At least one clip remains; one member becomes a single assignment.
 Outside the list, `n` advances preview and Enter restarts the current member.
 Only successful preview advances its cursor; runtime and editor cursors are separate.
 

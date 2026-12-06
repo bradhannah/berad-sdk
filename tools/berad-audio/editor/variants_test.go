@@ -1,8 +1,11 @@
 package editorui
 
 import (
+	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
 
 	audio "github.com/bradhannah/berad-sdk/modules/berad-audio/authoring"
@@ -82,4 +85,44 @@ func TestVariantPreviewDoesNotAdvanceWhenCanceled(t *testing.T) {
 	editor.loadSelection() // A new request invalidates the pending next-clip preview.
 	editor.Update(pending())
 	require.Equal(t, 1, editor.currentVariant["sfx/SoundHeal"], "only successful preview advances the actual selection")
+}
+
+func TestClipListLevelKeysChangeOnlyTheSelectedClip(t *testing.T) {
+	editor := fixture(t)
+	require.NoError(t, editor.doc.SetCueRecordings("sfx/SoundHeal", []string{"healing_01", "healing_02"}))
+	selectHealMoment(t, editor)
+	dispatchRune(editor, 'V')
+	dispatchKey(editor, tea.KeyMsg{Type: tea.KeyDown})
+	require.Equal(t, "healing_02", editor.recordingID())
+	for _, key := range "+++-" {
+		dispatchRune(editor, key)
+	}
+	level := editor.doc.Recording("healing_02").CalibrationGainDB
+	require.NotNil(t, level, "+ and - reach the clip")
+	require.InDelta(t, 1.0, *level, 1e-9)
+	require.Nil(t, editor.doc.Recording("healing_01").CalibrationGainDB, "the other clip keeps its level")
+	require.InDelta(t, 1.0, editor.doc.Cue("sfx/SoundHeal").VolumeModifier, 1e-9, "the moment's volume is not a clip's level")
+}
+
+func TestSeveralClipsAreNamedAndTheirKeysShown(t *testing.T) {
+	editor := fixture(t)
+	require.NoError(t, editor.doc.SetCueRecordings("sfx/SoundHeal", []string{"healing_01", "healing_02"}))
+	selectHealMoment(t, editor)
+	finish(editor, editor.previewNextClip())
+	moment := ansi.Strip(editor.View())
+	for _, want := range []string{"2 clips, played in turn", "  1 healing_01", "> 2 healing_02", "CLIP 2 LEVEL", "V clips"} {
+		require.Contains(t, moment, want)
+	}
+	require.NotContains(t, moment, "f sound", "the everyday key for several clips is the one that opens them")
+	dispatchRune(editor, 'V')
+	clips := ansi.Strip(editor.View())
+	for _, want := range []string{"Part of file", "whole file", "+ - level", "i o trim", "Delete remove"} {
+		require.Contains(t, clips, want)
+	}
+	require.NotContains(t, clips, "CLIP 1", "a clip's own row needs no clip number")
+	for _, line := range strings.Split(clips, "\n") {
+		if strings.Contains(line, " FILE") {
+			require.NotRegexp(t, `f\s*│`, line, "f adds a clip here, so the file block offers no key")
+		}
+	}
 }

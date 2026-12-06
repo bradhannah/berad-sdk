@@ -15,6 +15,7 @@ const (
 	filterLabelAll   = "All"
 	detailIndent     = "   "
 	maxListedMoments = 3
+	maxListedClips   = 6
 	fileHeadingRows  = 2
 	editBoxSpare     = 8
 )
@@ -132,7 +133,7 @@ func (m *model) summaryLines(width int) []string {
 	m.levelSection(sheet)
 	m.lengthSection(sheet)
 	m.fileSection(sheet)
-	sheet.section("NOTE", "N")
+	sheet.section(m.clipLabel("NOTE"), "N")
 	if note := m.doc.Recording(m.recordingID()).Note; note != "" {
 		sheet.text(note)
 	} else {
@@ -172,17 +173,16 @@ func (m *model) momentSummary(sheet *detailSheet) {
 	cue := m.doc.Cue(cueID)
 	sheet.text(kindWord(m.cuePreviewCategory(cueID)))
 	sheet.quiet("When: " + cue.HowToHear)
-	sheet.section("SOUND", "f")
 	recordings := cue.Recordings()
-	switch len(recordings) {
-	case 0:
+	switch {
+	case m.clipsInTurn() != 0:
+		m.clipsSummary(sheet, recordings)
+	case len(recordings) == 0:
+		sheet.section("SOUND", "f")
 		sheet.quiet("None yet.")
-	case 1:
-		sheet.text(recordings[0])
 	default:
-		current := m.currentVariant[cueID]%len(recordings) + 1
-		sheet.text(fmt.Sprintf("%s · clip %d of %d", m.recordingID(), current, len(recordings)))
-		sheet.quiet("n plays the next · V edits the list")
+		sheet.section("SOUND", "f")
+		sheet.text(strings.Join(recordings, ", "))
 	}
 	target := m.doc.CueClassification(cueID).TargetAcousticFamily
 	if family := m.doc.RecordingFamily(m.recordingID()); family != "" && family != target {
@@ -194,6 +194,39 @@ func (m *model) momentSummary(sheet *detailSheet) {
 	} else {
 		sheet.text(percent(cue.VolumeModifier))
 	}
+}
+
+// A moment with several clips names each one and marks the clip that the
+// level, length and file blocks below describe.
+func (m *model) clipsSummary(sheet *detailSheet, recordings []string) {
+	sheet.section("SOUND", "V n f")
+	sheet.text(fmt.Sprintf("%d clips, played in turn", len(recordings)))
+	current := m.currentVariant[m.selectedID()] % len(recordings)
+	for index, recordingID := range recordings {
+		if index == maxListedClips {
+			sheet.quiet(fmt.Sprintf("and %d more", len(recordings)-index))
+
+			break
+		}
+		if index == current {
+			sheet.text(fmt.Sprintf("> %d %s", index+1, recordingID))
+
+			continue
+		}
+		sheet.quiet(fmt.Sprintf("  %d %s", index+1, recordingID))
+	}
+	sheet.quiet("V opens the clips · n plays the next")
+}
+
+// clipLabel heads a recording block. Under a moment with several clips it says
+// which clip the block describes, because the volume above covers them all.
+func (m *model) clipLabel(label string) string {
+	count := m.clipsInTurn()
+	if count == 0 {
+		return label
+	}
+
+	return fmt.Sprintf("CLIP %d %s", m.currentVariant[m.selectedID()]%count+1, label)
 }
 
 func levelWords(recording audio.Recording) string {
@@ -217,7 +250,7 @@ func (m *model) levelSection(sheet *detailSheet) {
 	if !m.browsingCues() {
 		keys = hintGainKeys + " g A"
 	}
-	sheet.section("LEVEL", keys)
+	sheet.section(m.clipLabel("LEVEL"), keys)
 	if m.field == fieldCalibrationTarget || m.field == fieldGain && !m.browsingCues() {
 		sheet.lines = append(sheet.lines, m.inlineEditLines(sheet.width, "", "dB", levelWords(recording))...)
 
@@ -231,7 +264,7 @@ func (m *model) lengthSection(sheet *detailSheet) {
 	if recording.File == nil {
 		return
 	}
-	sheet.section("LENGTH", "i o t")
+	sheet.section(m.clipLabel("LENGTH"), "i o t")
 	if !m.selectedClipReady() {
 		sheet.quiet("…")
 
@@ -251,10 +284,10 @@ func (m *model) lengthSection(sheet *detailSheet) {
 func (m *model) fileSection(sheet *detailSheet) {
 	recording := m.doc.Recording(m.recordingID())
 	keys := "f"
-	if m.browsingCues() {
-		keys = ""
+	if m.browsingCues() || m.editingClips() {
+		keys = "" // Here f chooses or adds a sound; it does not change this file.
 	}
-	sheet.section("FILE", keys)
+	sheet.section(m.clipLabel("FILE"), keys)
 	if recording.File == nil {
 		sheet.quiet("No audio yet.")
 

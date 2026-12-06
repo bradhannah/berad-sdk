@@ -40,7 +40,7 @@ func (m *model) key(key tea.KeyMsg) tea.Cmd {
 	if m.routingWorkspace() {
 		return m.routingKey(key.String())
 	}
-	if m.variantCue != "" && !m.assigning {
+	if m.editingClips() {
 		return m.variantKey(key.String())
 	}
 
